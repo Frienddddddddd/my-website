@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html class="light" lang="th">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>sportPPS | ProSports Inventory</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+<script>
+  tailwind.config = {
+    darkMode:"class",
+    theme:{ extend:{
+      colors:{ primary:"#13ec5b", "login-primary":"#135bec", "background-light":"#f6f8f6","background-dark":"#102216","accent-navy":"#0f172a","accent-orange":"#f97316" },
+      fontFamily:{ display:["Lexend","sans-serif"] }
+    }}
+  }
+</script>
+<style>
+  body { font-family:'Lexend',sans-serif; }
+  .material-symbols-outlined { font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24; }
+
+  /* ── page transition ── */
+  #login-screen { transition: opacity .3s ease; }
+  #app-screen   { transition: opacity .3s ease; }
+  .page-hidden  { display:none !important; }
+
+  /* ── toasts ── */
+  #toast-container { position:fixed; top:1.25rem; right:1.25rem; z-index:9999; display:flex; flex-direction:column; gap:.5rem; pointer-events:none; }
+  .toast { display:flex; align-items:center; gap:.75rem; padding:.75rem 1.25rem; border-radius:.75rem; font-size:.8rem; font-weight:600; box-shadow:0 8px 32px rgba(0,0,0,.25); animation:slideIn .3s ease, fadeOut .4s ease 2.8s forwards; min-width:240px; pointer-events:auto; }
+  .toast.success { background:#13ec5b; color:#102216; }
+  .toast.error   { background:#f97316; color:#fff; }
+  .toast.info    { background:#0f172a; color:#fff; }
+  .toast.danger  { background:#ef4444; color:#fff; }
+  @keyframes slideIn { from{transform:translateX(120%);opacity:0} to{transform:translateX(0);opacity:1} }
+  @keyframes fadeOut { from{opacity:1} to{opacity:0} }
+
+  /* ── modals ── */
+  .modal-backdrop { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:1000; display:flex; align-items:center; justify-content:center; }
+  .modal-box { background:#fff; border-radius:1.25rem; padding:2rem; width:90%; max-width:420px; position:relative; animation:popIn .25s cubic-bezier(.34,1.56,.64,1); box-shadow:0 24px 64px rgba(0,0,0,.25); }
+  html.dark .modal-box { background:#1a3027; color:#fff; }
+  @keyframes popIn { from{transform:scale(.85);opacity:0} to{transform:scale(1);opacity:1} }
+
+  .filter-btn.active { background:#13ec5b!important; color:#0f172a!important; border-color:#13ec5b!important; }
+  .gear-card.hidden-card { display:none; }
+  .overdue { animation:pulse 1.2s infinite; color:#f97316!important; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+  .loan-card { transition:opacity .4s,transform .4s; }
+  .loan-card.removing { opacity:0; transform:translateX(60px); }
+
+  /* login shake */
+  @keyframes shake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-8px)} 40%,80%{transform:translateX(8px)} }
+  .shake { animation:shake .4s ease; }
+</style>
+</head>
+<body class="bg-[#f6f6f8] dark:bg-[#101622] min-h-screen">
+
+<div id="toast-container"></div>
+
+<!-- ════════════════════════════════════════════════
+     LOGIN SCREEN
+════════════════════════════════════════════════ -->
+<div id="login-screen" class="min-h-screen flex flex-col relative">
+
+    <!-- Hero banner -->
+  <div class="relative w-full h-[40vh] min-h-[280px]">
+    <div class="absolute inset-0 bg-cover bg-center"
+      style='background-image:linear-gradient(to bottom,rgba(0,0,0,.2),rgba(0,0,0,.75)),url("https://lh3.googleusercontent.com/aida-public/AB6AXuCeq_Kmj2YmhD9Pvvf2giUw5KH7O_wwrY0ZqonX9kPYIG1Oh8qSaGmvcocQxkxNMW5T0vQaEl5FBYJxSCQ9FqzsIDeg7snEXYxs8yHGmPbAUuOyuSrwO7cfhZMY1vq04M3I3OZEKQgvYo5nYYS19WQJwYsmjobV1NTjF5SGsFJAupONdQHvFwrxf9b0Re8RmYVI9Xvi4jbv5FTXJYS2iKU-Txh_xXxBhl5b210uJmPiW6kNhUK7E5gUhnv-rErOdSFJOe37L4ns2w");'>
+    </div>
+    <div class="relative h-full flex flex-col justify-between p-6">
+      <div class="flex items-center gap-2">
+        <div class="bg-white/20 backdrop-blur-md p-2 rounded-lg">
+          <span class="material-symbols-outlined text-white text-2xl">sports_basketball</span>
+        </div>
+      </div>
+      <div class="pb-6">
+        <h1 class="text-white text-3xl font-bold tracking-tight">sport<span class="text-[#13ec5b]">.PPS</span></h1>
+        <p class="text-white/80 text-sm mt-1">ProSports Inventory Management</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login card -->
+  <div class="relative -mt-6 flex-1 bg-white dark:bg-[#101622] rounded-t-[2.5rem] shadow-2xl px-6 pt-10 pb-10">
+    <div class="max-w-md mx-auto">
+
+      <div class="mb-7">
+        <h2 class="text-2xl font-bold text-[#111318] dark:text-white">เข้าสู่ระบบ</h2>
+        <p class="text-[#616f89] dark:text-gray-400 mt-1.5 text-sm">กรอกข้อมูลเพื่อเข้าใช้งานระบบ</p>
+      </div>
+
+      <!-- Demo accounts hint -->
+      <div class="mb-5 p-3 bg-[#135bec]/5 border border-[#135bec]/15 rounded-xl text-xs text-[#135bec] dark:text-blue-300 leading-relaxed">
+        <span class="font-bold">👤 บัญชีทดสอบ:</span><br/>
+        <span class="opacity-80">admin@prosports.com / <strong>Admin123!</strong></span><br/>
+        <span class="opacity-80">member@prosports.com / <strong>Member123!</strong></span>
+      </div>
+
+      <div id="login-form" class="space-y-5">
+        <!-- Username -->
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[#111318] dark:text-white text-sm font-semibold ml-1">อีเมล</label>
+          <div class="relative group">
+            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-[#616f89] text-xl transition-colors group-focus-within:text-[#135bec]">person</span>
+            <input id="login-email" class="w-full pl-12 pr-4 py-4 rounded-xl border border-[#dbdfe6] dark:border-gray-700 bg-white dark:bg-gray-800 text-[#111318] dark:text-white focus:ring-2 focus:ring-[#135bec]/20 focus:border-[#135bec] transition-all placeholder:text-[#616f89]/60 outline-none"
+              placeholder="admin@prosports.com" type="email" autocomplete="email"/>
+          </div>
+        </div>
+
+        <!-- Password -->
+        <div class="flex flex-col gap-1.5">
+          <label class="text-[#111318] dark:text-white text-sm font-semibold ml-1">รหัสผ่าน</label>
+          <div class="relative group">
+            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-[#616f89] text-xl transition-colors group-focus-within:text-[#135bec]">lock</span>
+            <input id="login-password" class="w-full pl-12 pr-12 py-4 rounded-xl border border-[#dbdfe6] dark:border-gray-700 bg-white dark:bg-gray-800 text-[#111318] dark:text-white focus:ring-2 focus:ring-[#135bec]/20 focus:border-[#135bec] transition-all placeholder:text-[#616f89]/60 outline-none"
+              placeholder="••••••••" type="password" autocomplete="current-password"/>
+            <button onclick="togglePwd()" type="button" class="absolute right-4 top-1/2 -translate-y-1/2 text-[#616f89] hover:text-[#135bec] transition-colors">
+              <span class="material-symbols-outlined text-xl" id="pwd-eye">visibility_off</span>
+            </button>
+          </div>
+          <p id="login-error" class="hidden text-xs text-red-500 ml-1 mt-0.5 font-medium">อีเมลหรือรหัสผ่านไม่ถูกต้อง</p>
+        </div>
+
+        <!-- Remember + forgot -->
+        <div class="flex items-center justify-between py-1">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="remember-me" class="w-4 h-4 rounded border-gray-300 text-[#135bec] focus:ring-[#135bec] cursor-pointer" type="checkbox"/>
+            <span class="text-sm text-[#616f89] dark:text-gray-400 font-medium">จำฉันไว้</span>
+          </label>
+          <a class="text-sm text-[#135bec] font-semibold hover:underline" href="#" onclick="showToast('info','info','ฟีเจอร์นี้ยังไม่เปิดใช้งาน');return false;">ลืมรหัสผ่าน?</a>
+        </div>
+
+        <!-- Submit -->
+        <button onclick="doLogin()" id="login-btn"
+          class="w-full bg-[#135bec] hover:bg-[#135bec]/90 text-white font-bold py-4 rounded-xl shadow-lg shadow-[#135bec]/25 transition-all flex items-center justify-center gap-2 active:scale-[.98]">
+          <span id="login-btn-text">เข้าสู่ระบบ</span>
+          <span class="material-symbols-outlined" id="login-btn-icon">login</span>
+        </button>
+      </div>
+
+      <!-- Divider -->
+      <div class="mt-8 flex flex-col items-center gap-5">
+        <div class="flex items-center gap-4 w-full">
+          <div class="h-px bg-gray-200 dark:bg-gray-700 flex-1"></div>
+          <span class="text-xs uppercase tracking-widest text-gray-400 font-bold">Secure Access</span>
+          <div class="h-px bg-gray-200 dark:bg-gray-700 flex-1"></div>
+        </div>
+        <div class="flex gap-4">
+          <button onclick="showToast('info','face','Face ID ยังไม่รองรับในเวอร์ชันนี้')" class="p-4 rounded-full border border-gray-200 dark:border-gray-700 flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+            <span class="material-symbols-outlined text-[#135bec] text-3xl">face</span>
+          </button>
+          <button onclick="showToast('info','fingerprint','Fingerprint ยังไม่รองรับในเวอร์ชันนี้')" class="p-4 rounded-full border border-gray-200 dark:border-gray-700 flex items-center justify-center hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+            <span class="material-symbols-outlined text-[#135bec] text-3xl">fingerprint</span>
+          </button>
+        </div>
+        <p class="text-center text-[#616f89] text-xs">ระบบป้องกันด้วยการเข้ารหัสระดับองค์กร<br/>
+          <a class="underline mt-1 inline-block" href="#">นโยบายความปลอดภัย</a>
+        </p>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="flex justify-center items-center gap-1 py-4 opacity-40">
+    <span class="material-symbols-outlined text-sm">shield_person</span>
+    <span class="text-[10px] font-bold uppercase tracking-tighter">Authorized Personnel Only</span>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     APP SCREEN (GearHub)
+════════════════════════════════════════════════ -->
+<div id="app-screen" class="page-hidden bg-[#f6f8f6] dark:bg-[#102216] text-[#0f172a] dark:text-white min-h-screen">
+
+  <!-- BORROW MODAL -->
+  <div id="borrow-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <button onclick="closeModal('borrow-modal')" class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">
+        <span class="material-icons text-lg">close</span>
+      </button>
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-10 h-10 bg-[#13ec5b]/20 rounded-lg flex items-center justify-center">
+          <span class="material-icons text-[#13ec5b]">sports_basketball</span>
+        </div>
+        <div>
+          <h3 class="font-bold text-lg" id="borrow-title">ยืมอุปกรณ์</h3>
+          <p class="text-xs text-slate-400" id="borrow-id">#ID</p>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2" id="lbl-borrow-duration">ระยะเวลายืม</label>
+        <div class="flex gap-2" id="duration-options"></div>
+      </div>
+      <div class="bg-[#13ec5b]/5 rounded-xl p-3 mb-5 border border-[#13ec5b]/15">
+        <div class="flex justify-between text-xs mb-1">
+          <span class="text-slate-500" id="lbl-returnby">คืนภายในเวลา:</span>
+          <span class="font-bold text-[#13ec5b]" id="return-by-time">--:--</span>
+        </div>
+        <div class="flex justify-between text-xs">
+          <span class="text-slate-500" id="lbl-stake">คะแนนที่เสี่ยง:</span>
+          <span class="font-semibold">50 pts</span>
+        </div>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="closeModal('borrow-modal')" id="btn-cancel-borrow" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">ยกเลิก</button>
+        <button onclick="confirmBorrow()" id="btn-confirm-borrow" class="flex-1 py-2.5 rounded-xl bg-[#13ec5b] text-[#0f172a] text-sm font-bold hover:bg-[#13ec5b]/80 transition-colors">ยืนยันการยืม</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RETURN MODAL -->
+  <div id="return-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <button onclick="closeModal('return-modal')" class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-white/10 transition-colors">
+        <span class="material-icons text-lg">close</span>
+      </button>
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-10 h-10 bg-[#f97316]/20 rounded-lg flex items-center justify-center">
+          <span class="material-icons text-[#f97316]">assignment_return</span>
+        </div>
+        <div>
+          <h3 class="font-bold text-lg" id="lbl-return-title">คืนอุปกรณ์</h3>
+          <p class="text-xs text-slate-400" id="lbl-return-sub">ยืนยันการคืนและสภาพอุปกรณ์</p>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2" id="lbl-condition">สภาพอุปกรณ์</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="selectCondition(this,'good')" class="condition-btn ring-2 ring-[#13ec5b] py-2 rounded-lg border border-[#13ec5b]/20 text-xs font-semibold flex flex-col items-center gap-1">
+            <span class="material-icons text-[#13ec5b] text-base">check_circle</span><span id="lbl-good">ดี</span>
+          </button>
+          <button onclick="selectCondition(this,'fair')" class="condition-btn py-2 rounded-lg border border-[#13ec5b]/20 text-xs font-semibold flex flex-col items-center gap-1 hover:border-[#f97316]">
+            <span class="material-icons text-[#f97316] text-base">warning</span><span id="lbl-fair">พอใช้</span>
+          </button>
+          <button onclick="selectCondition(this,'damaged')" class="condition-btn py-2 rounded-lg border border-red-300 text-xs font-semibold flex flex-col items-center gap-1 hover:border-red-500">
+            <span class="material-icons text-red-500 text-base">report</span><span id="lbl-damaged">เสียหาย</span>
+          </button>
+        </div>
+      </div>
+      <div class="bg-[#13ec5b]/5 rounded-xl p-3 mb-5 border border-[#13ec5b]/15">
+        <p class="text-xs text-slate-500 mb-1" id="lbl-returning">กำลังคืน:</p>
+        <p class="font-bold text-sm" id="return-item-name"></p>
+        <p class="text-xs text-[#13ec5b] mt-1" id="lbl-clean-pts">+10 pts สำหรับการคืนที่สะอาด ✨</p>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="closeModal('return-modal')" id="btn-cancel-return" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">ยกเลิก</button>
+        <button onclick="confirmReturn()" id="btn-confirm-return" class="flex-1 py-2.5 rounded-xl bg-[#f97316] text-white text-sm font-bold hover:bg-[#f97316]/80 transition-colors">ยืนยันการคืน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <nav class="sticky top-0 z-50 bg-white/80 dark:bg-[#102216]/80 backdrop-blur-md border-b border-[#13ec5b]/10 px-6 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="bg-[#13ec5b] p-2 rounded-lg"><span class="material-icons text-[#102216]">sports_basketball</span></div>
+      <h1 class="text-xl font-bold tracking-tight">sport<span class="text-[#13ec5b]">.PPS</span></h1>
+    </div>
+    <div class="flex items-center gap-3 md:gap-5">
+      <div class="hidden md:flex bg-[#f6f8f6] dark:bg-white/5 border border-[#13ec5b]/10 rounded-full px-4 py-2 items-center gap-2 w-72">
+        <span class="material-icons text-sm text-slate-400">search</span>
+        <input id="search-input" oninput="applyFilters()" class="bg-transparent border-none focus:ring-0 text-sm w-full outline-none" placeholder="ค้นหาชื่อหรือรหัสอุปกรณ์..." type="text"/>
+        <button onclick="clearSearch()" id="clear-search" class="hidden text-slate-400 hover:text-slate-600"><span class="material-icons text-sm">close</span></button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleLang()" id="lang-btn" class="px-3 py-1.5 rounded-full border border-[#13ec5b]/30 text-xs font-bold hover:bg-[#13ec5b]/10 transition-colors min-w-[40px]">TH</button>
+        <button onclick="toggleDark()" class="p-2 hover:bg-[#13ec5b]/10 rounded-full transition-colors"><span class="material-icons" id="dark-icon">dark_mode</span></button>
+        <button class="p-2 hover:bg-[#13ec5b]/10 rounded-full relative">
+          <span class="material-icons">notifications</span>
+          <span class="absolute top-2 right-2 w-2 h-2 bg-[#f97316] rounded-full"></span>
+        </button>
+        <!-- User info + logout -->
+        <div class="flex items-center gap-3 pl-3 border-l border-[#13ec5b]/20">
+          <div class="text-right hidden sm:block">
+            <p class="text-xs font-medium" id="nav-username">—</p>
+            <p class="text-[10px] text-slate-500 uppercase tracking-wider" id="nav-role">—</p>
+          </div>
+          <img id="nav-avatar" class="w-10 h-10 rounded-full object-cover border-2 border-[#13ec5b]"
+            src="https://lh3.googleusercontent.com/aida-public/AB6AXuDVpV82mQ4VME-4BVazg0IiVqtpUWMOhj6IRe9Gz9kSIbGlDWKIGOYLSeY7Uf-krZfSb3baekG7_odpwEo29Ogoj07BvkkTKywrsKoxzSTlTvzm43XzE2euXbNw0yWEPQPKlkShT5Vmzf7j-7bj2TxWnUEHhXRmrOXOap81_GrebmmewM5Z4j7Yv1dNEspd_r3GQiqlwRn9l8Iq1uFuVrjcjCKBHo_qILmpmt6Vi1GT4dN8XZuQsCrPoebkT5nkq1iSwHEJdIG4y3ZB"/>
+          <button onclick="doLogout()" class="p-2 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-full transition-colors text-red-400 hover:text-red-600" title="ออกจากระบบ">
+            <span class="material-icons text-xl">logout</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-[1600px] mx-auto p-6 space-y-8">
+    <!-- Stats -->
+    <header class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="bg-white dark:bg-white/5 p-5 rounded-xl border border-[#13ec5b]/10 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 bg-[#13ec5b]/20 rounded-lg flex items-center justify-center"><span class="material-icons text-[#13ec5b]">shopping_basket</span></div>
+        <div><p class="text-xs text-slate-500 font-medium" id="lbl-stat-borrowed">กำลังยืม</p><p class="text-2xl font-bold" id="stat-borrowed">00</p></div>
+      </div>
+      <div class="bg-white dark:bg-white/5 p-5 rounded-xl border border-[#13ec5b]/10 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 bg-[#f97316]/20 rounded-lg flex items-center justify-center"><span class="material-icons text-[#f97316]">history</span></div>
+        <div><p class="text-xs text-slate-500 font-medium" id="lbl-stat-returns">รอคืน</p><p class="text-2xl font-bold" id="stat-returns">00</p></div>
+      </div>
+      <div class="bg-white dark:bg-white/5 p-5 rounded-xl border border-[#13ec5b]/10 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 bg-[#13ec5b]/20 rounded-lg flex items-center justify-center"><span class="material-icons text-[#13ec5b]">military_tech</span></div>
+        <div><p class="text-xs text-slate-500 font-medium" id="lbl-stat-rep">คะแนนความน่าเชื่อถือ</p><p class="text-2xl font-bold" id="stat-reputation">980</p></div>
+      </div>
+      <div class="bg-[#13ec5b] p-5 rounded-xl shadow-lg flex items-center gap-4 cursor-pointer hover:bg-[#13ec5b]/90 transition-colors" onclick="showToast('info','info',t('rules_msg'))">
+        <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center"><span class="material-icons text-white">bolt</span></div>
+        <div class="text-[#0f172a]"><p class="text-xs font-bold uppercase opacity-80" id="lbl-quickaction">ทางลัด</p><p class="text-sm font-semibold" id="lbl-rules-label">ดูกฎระเบียบ</p></div>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <!-- CATALOG -->
+      <section class="lg:col-span-8 space-y-6">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h2 class="text-xl font-bold" id="lbl-catalog">คลังอุปกรณ์</h2>
+            <p class="text-sm text-slate-500" id="lbl-catalog-sub">ค้นหาและยืมอุปกรณ์สำหรับการฝึกซ้อม</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button onclick="filterCat(this,'all')"    id="btn-all"    class="filter-btn active px-4 py-2 bg-white dark:bg-white/5 border border-[#13ec5b]/20 rounded-lg text-xs font-medium transition-colors">ทั้งหมด</button>
+            <button onclick="filterCat(this,'ball')"   id="btn-ball"   class="filter-btn px-4 py-2 bg-white dark:bg-white/5 border border-[#13ec5b]/20 rounded-lg text-xs font-medium transition-colors">กีฬาลูกบอล</button>
+            <button onclick="filterCat(this,'gym')"    id="btn-gym"    class="filter-btn px-4 py-2 bg-white dark:bg-white/5 border border-[#13ec5b]/20 rounded-lg text-xs font-medium transition-colors">อุปกรณ์ยิม</button>
+            <button onclick="filterCat(this,'racket')" id="btn-racket" class="filter-btn px-4 py-2 bg-white dark:bg-white/5 border border-[#13ec5b]/20 rounded-lg text-xs font-medium transition-colors">ไม้ตี</button>
+          </div>
+        </div>
+        <div id="no-results" class="hidden text-center py-16 text-slate-400">
+          <span class="material-icons text-5xl mb-3 block">search_off</span>
+          <p class="font-semibold" id="lbl-no-results">ไม่พบอุปกรณ์ที่ค้นหา</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6" id="gear-grid"></div>
+      </section>
+
+      <!-- ACTIVE LOANS -->
+      <aside class="lg:col-span-4 space-y-6">
+        <div class="bg-[#0f172a] text-white rounded-2xl p-6 shadow-2xl relative overflow-hidden">
+          <div class="relative z-10">
+            <h2 class="text-lg font-bold mb-1" id="lbl-active-loans">การยืมที่ใช้งาน</h2>
+            <p class="text-xs text-[#13ec5b]/80 font-medium mb-6" id="lbl-track-gear">ติดตามอุปกรณ์และกำหนดคืน</p>
+            <div id="active-loans" class="space-y-4">
+              <div id="loans-empty" class="text-center py-8 text-white/40">
+                <span class="material-icons text-4xl mb-2 block">inventory_2</span>
+                <p class="text-sm font-medium" id="lbl-no-loans">ยังไม่ได้ยืมอุปกรณ์</p>
+                <p class="text-xs mt-1" id="lbl-borrow-now">กดปุ่ม ยืม เพื่อเริ่มยืม</p>
+              </div>
+            </div>
+            <div class="mt-6 p-4 bg-[#13ec5b]/5 rounded-xl border border-[#13ec5b]/20">
+              <h5 class="text-xs font-bold text-[#13ec5b] flex items-center gap-2 mb-2 uppercase tracking-widest">
+                <span class="material-icons text-sm">info</span><span id="lbl-protip">เคล็ดลับ</span>
+              </h5>
+              <p class="text-[11px] text-white/80 leading-relaxed" id="lbl-tip-text">เช็ดทำความสะอาดอุปกรณ์ก่อนคืนทุกครั้ง จะได้รับ <strong>+10 คะแนน!</strong></p>
+            </div>
+          </div>
+          <div class="absolute -bottom-10 -right-10 w-48 h-48 bg-[#13ec5b]/10 rounded-full blur-3xl"></div>
+          <div class="absolute top-0 right-0 w-24 h-24 bg-[#f97316]/10 rounded-full blur-2xl"></div>
+        </div>
+        <!-- Facility -->
+        <div class="bg-white dark:bg-white/5 rounded-2xl border border-[#13ec5b]/10 p-6">
+          <h3 class="font-bold text-sm mb-4" id="lbl-facility">สถานะสถานที่</h3>
+          <div class="space-y-3">
+            <div class="flex items-center gap-3"><div class="w-2 h-2 rounded-full bg-[#13ec5b] animate-pulse"></div><span class="text-xs font-medium" id="lbl-gym-s">ยิมหลัก: 65% ความจุ</span></div>
+            <div class="flex items-center gap-3"><div class="w-2 h-2 rounded-full bg-[#f97316]"></div><span class="text-xs font-medium" id="lbl-pool-s">สระว่ายน้ำ: บำรุงรักษาใน 4 ชม.</span></div>
+            <div class="flex items-center gap-3"><div class="w-2 h-2 rounded-full bg-[#13ec5b]"></div><span class="text-xs font-medium" id="lbl-court-s">คอร์ทแบดมินตัน: เปิดให้บริการ</span></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="max-w-[1600px] mx-auto px-6 py-8 border-t border-[#13ec5b]/10 flex flex-col sm:flex-row justify-between items-center gap-4 mt-8">
+    <p class="text-[11px] text-slate-400 font-medium uppercase tracking-widest">© 2024 GearHub Sports Management System</p>
+    <div class="flex gap-6">
+      <a class="text-[11px] text-slate-400 hover:text-[#13ec5b] transition-colors font-bold uppercase" href="#" id="lbl-support">ช่วยเหลือ</a>
+      <a class="text-[11px] text-slate-400 hover:text-[#13ec5b] transition-colors font-bold uppercase" href="#" id="lbl-guidelines">กฎระเบียบ</a>
+      <a class="text-[11px] text-slate-400 hover:text-[#13ec5b] transition-colors font-bold uppercase" href="#" id="lbl-report">แจ้งความเสียหาย</a>
+    </div>
+  </footer>
+</div><!-- end app-screen -->
+
+<!-- ════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════ -->
+<script>
+// ── Auth ──────────────────────────────────────────────────
+const USERS = [
+  { email:'admin@prosports.com',  password:'Admin123!',  name:'Admin User',   role:'ผู้ดูแลระบบ', reputation:1200 },
+  { email:'member@prosports.com', password:'Member123!', name:'Alex Rivera',  role:'สมาชิก',      reputation:980  },
+];
+
+let currentUser = null;
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pwd   = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  const btn   = document.getElementById('login-btn');
+
+  errEl.classList.add('hidden');
+
+  // Validate
+  const user = USERS.find(u => u.email === email && u.password === pwd);
+  if (!user) {
+    errEl.classList.remove('hidden');
+    document.getElementById('login-form').classList.add('shake');
+    setTimeout(() => document.getElementById('login-form').classList.remove('shake'), 400);
+    return;
+  }
+
+  // Loading state
+  btn.disabled = true;
+  document.getElementById('login-btn-text').textContent = 'กำลังเข้าสู่ระบบ...';
+  document.getElementById('login-btn-icon').textContent = 'hourglass_bottom';
+
+  // Remember me
+  if (document.getElementById('remember-me').checked) {
+    localStorage.setItem('gh_remembered_email', email);
+  }
+
+  setTimeout(() => {
+    currentUser = user;
+    showApp();
+    btn.disabled = false;
+    document.getElementById('login-btn-text').textContent = 'เข้าสู่ระบบ';
+    document.getElementById('login-btn-icon').textContent = 'login';
+  }, 700);
+}
+
+function showApp() {
+  // Populate nav
+  document.getElementById('nav-username').textContent = currentUser.name;
+  document.getElementById('nav-role').textContent     = currentUser.role;
+  document.getElementById('stat-reputation').textContent = currentUser.reputation;
+
+  // Reset app state
+  loans = []; loanCounter = 0;
+  reputation = currentUser.reputation;
+  renderCards(); renderLoans();
+
+  // Transition
+  document.getElementById('login-screen').classList.add('page-hidden');
+  const app = document.getElementById('app-screen');
+  app.classList.remove('page-hidden');
+  window.scrollTo({top:0, behavior:'instant'});
+  applyI18n();
+  showToast('success','check_circle',`ยินดีต้อนรับ, ${currentUser.name}! 👋`);
+}
+
+function doLogout() {
+  currentUser = null;
+  loans = []; loanCounter = 0;
+  document.getElementById('app-screen').classList.add('page-hidden');
+  document.getElementById('login-screen').classList.remove('page-hidden');
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-error').classList.add('hidden');
+  window.scrollTo({top:0, behavior:'instant'});
+  showToast('info','logout','ออกจากระบบเรียบร้อยแล้ว');
+}
+
+// Enter key on login
+['login-email','login-password'].forEach(id =>
+  document.getElementById(id).addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); })
+);
+
+// Toggle password visibility
+function togglePwd() {
+  const inp = document.getElementById('login-password');
+  const eye = document.getElementById('pwd-eye');
+  if(inp.type==='password'){ inp.type='text'; eye.textContent='visibility'; }
+  else { inp.type='password'; eye.textContent='visibility_off'; }
+}
+
+// ── Gear Data ─────────────────────────────────────────────
+const GEAR = [
+  {id:'B-104',cat:'ball',  status:'available',maxH:4,
+   name:'บาสเกตบอล Wilson Evolution',
+   desc:'บาสเกตบอลหนังสังเคราะห์มาตรฐาน จับถนัดมือ',
+   img:'https://lh3.googleusercontent.com/aida-public/AB6AXuBw1DROSA6YETM4rAFw7oRdpPF5U7P0ZPwdRXEyF-7j82KKYTFWQZiI0Ho8syncRwpOZD3B7q3qMxqaD_dX6kr0eGVekNpmtaIqXqk0r7MH69dP7wjMtMSnvIkUNzZHk8m_1mG6mVZXM7RrgXK2F_6uZK7yLbak6Wm1_lIUwoTfN6TzUWNrdLKVd_QeZo8J7oSrbWGi_Wl7X0aJZJJuTWgt5b0uzZq0fNmyqNsQ9sDwy7iccKR3RWbrTMweHpKGtm5Gx3JdpCG89V_g'},
+  {id:'R-082',cat:'racket',status:'available',maxH:2,
+   name:'ไม้เทนนิส Yonex EZONE',
+   desc:'โครงกราไฟต์สมรรถนะสูง เพิ่มพลังและความสะดวกสบาย',
+   img:'https://lh3.googleusercontent.com/aida-public/AB6AXuD_OYKlfjMcguedCsd1wDQSPJp_LfjaSbSM6xBEDoDn9AOonjCaQmiizKw6Dy1CK1UyWbOOEY7CXbHtZzsT8SxxNPA_PDCSRDQkc-ZoJ_cPLg4fgM8RA3kB-ipLpuZQLH-oSmQwPfwCTaoHrIUXOgXKvh6fRCZRl7jEGL1ADMOO2KkXWVDF2RBmuRmOVhDW48drDYBX81FJQAFd6iHCHFsbP9mdXc5wQzCYMwUJeazW1V3PvMAC-UK3ks-T1JvbhJrKZFEPhU3erSnM'},
+  {id:'W-211',cat:'gym',   status:'inuse',    maxH:2,
+   name:'ดัมเบลล์ปรับน้ำหนักได้',
+   desc:'แผ่นน้ำหนักปรับได้พร้อมระบบล็อค ใช้เป็นคู่เท่านั้น',
+   img:'https://lh3.googleusercontent.com/aida-public/AB6AXuB5cRheZYg56iJeWqbjYsMsxTlsglw6E_3s76TxA5LS6vo-I9vWfLRz1R5HhRhqasm6JiIClFcefxv0ikAPy2PZH5z6R4vtWegysoE0pASzoAWigzdSrGefMt-Xpv3czFM3hN7SAcuFnxP_X4mfNnDXPpK-zSvdeFIaqdwcGO5aC7y4xNa7rRjthEVDxPWt5m9V5GgHA0yhCbuKi2ctSiX_ntAGsgiwQzxdPGr2cf8jW4dbvaYCp4aCmI0lN6pDF6krMaPhhZ-hd2GT'},
+  {id:'S-009',cat:'ball',  status:'available',maxH:3,
+   name:'ลูกฟุตบอล FIFA Pro',
+   desc:'พื้นผิวเชื่อมด้วยความร้อน แนวเส้นเดินบอลแม่นยำขึ้น',
+   img:'https://lh3.googleusercontent.com/aida-public/AB6AXuDcic_jA85YnuEVl5ejPN4cF4qZobQhv_PepVZkP8NRWcKdVSqWLlxHLBMw41MHOhfxyrv5PVm675bksGMnVuMl4B8qxKzMWmdF3Lq3-aWEED4LodxElQlDMjOaybor29EN4cGrR9IcyxKhHuH8HXHS8R1QFZFStyW45OeEZAsEC3Wi_YozKIk4_K4lM5vof0WefeVSIBBbPJiyYkKDFG1aj6NhLX9KvH9OdZaFQvIvBvC52lQOFr4OAedUDggjplJO1_lph_TLcQPr'},
+  {id:'V-033',cat:'ball',  status:'available',maxH:3, name:'วอลเลย์บอล Mikasa',      desc:'วอลเลย์บอลรับรอง FIVB ใช้ได้ทั้งในร่มและกลางแจ้ง',          img:'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?w=400&q=80'},
+  {id:'P-041',cat:'racket',status:'available',maxH:2, name:'ปิงปอง (ไม้+ลูก)',        desc:'ไม้ปิงปองมาตรฐาน ITTF พร้อมลูก 3 ลูก เหมาะสำหรับทุกระดับ', img:'https://images.unsplash.com/photo-1611251135345-18c56206b863?w=400&q=80'},
+  {id:'B-055',cat:'racket',status:'available',maxH:3, name:'ไม้แบดมินตัน Yonex',     desc:'ไม้แบดน้ำหนักเบา คาร์บอนไฟเบอร์ พร้อมลูกขนไก่ 1 กระป๋อง',  img:'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=400&q=80'},
+];
+
+let loans = [], loanCounter = 0, reputation = 980;
+
+function updateStats() {
+  document.getElementById('stat-borrowed').textContent = String(loans.length).padStart(2,'0');
+  document.getElementById('stat-returns').textContent  = String(loans.filter(l=>l.dueTs-Date.now()<30*60000&&l.dueTs>Date.now()).length).padStart(2,'0');
+  document.getElementById('stat-reputation').textContent = reputation;
+}
+
+// ── Render Cards ──────────────────────────────────────────
+function renderCards() {
+  const grid = document.getElementById('gear-grid');
+  grid.innerHTML = '';
+  GEAR.forEach(g => {
+    const isBorrowed = loans.some(l=>l.gearId===g.id);
+    const isAvail    = g.status==='available' && !isBorrowed;
+    const badgeClass = isAvail ? 'bg-[#13ec5b] text-[#0f172a]' : 'bg-[#f97316] text-white';
+    const badgeTxt   = isAvail ? t('available') : t('inuse');
+    const name       = I18N[lang].gear_names[g.id] || g.name;
+    const desc       = I18N[lang].gear_descs[g.id] || g.desc;
+    const imgEl = g.img
+      ? `<img class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500${isAvail?'':' opacity-60 grayscale-[.5]'}" src="${g.img}"/>`
+      : `<div class="w-full h-full flex items-center justify-center bg-slate-100 dark:bg-white/10"><span class="material-icons text-7xl text-slate-300 dark:text-white/20">${g.icon||'sports'}</span></div>`;
+    let btn;
+    if (isBorrowed)   btn = `<button disabled class="px-5 py-2 bg-slate-200 dark:bg-white/10 text-slate-400 font-bold text-xs rounded-lg cursor-not-allowed">${t('borrowed_btn')}</button>`;
+    else if(!isAvail) btn = `<button disabled class="px-5 py-2 bg-slate-200 dark:bg-white/10 text-slate-400 font-bold text-xs rounded-lg cursor-not-allowed">${t('reserve_btn')}</button>`;
+    else btn = `<button onclick="openBorrowModal('${g.id}')" class="px-5 py-2 bg-[#13ec5b] text-[#0f172a] font-bold text-xs rounded-lg hover:bg-[#13ec5b]/80 transition-colors">${t('borrow_btn')}</button>`;
+    const footer = isAvail
+      ? `<span class="text-[10px] font-medium text-slate-400 uppercase">${t('max')} ${g.maxH} ${t('hr')}</span>`
+      : `<span class="text-[10px] font-medium text-[#f97316] uppercase">${t('inuse')}</span>`;
+    grid.innerHTML += `
+      <div class="gear-card bg-white dark:bg-white/5 rounded-xl border border-[#13ec5b]/10 overflow-hidden hover:shadow-xl transition-all group"
+           data-cat="${g.cat}" data-name="${g.name}" data-gear-id="${g.id}">
+        <div class="relative h-48 overflow-hidden">${imgEl}
+          <span class="absolute top-3 left-3 px-3 py-1 ${badgeClass} text-[10px] font-bold rounded-full uppercase">${badgeTxt}</span>
+        </div>
+        <div class="p-5">
+          <div class="flex justify-between items-start mb-2">
+            <h3 class="font-bold text-sm leading-tight">${name}</h3>
+            <span class="text-xs text-slate-400 ml-2 shrink-0">#${g.id}</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-4 line-clamp-2">${desc}</p>
+          <div class="flex items-center justify-between pt-4 border-t border-[#13ec5b]/10">${footer}${btn}</div>
+        </div>
+      </div>`;
+  });
+  applyFilters();
+}
+
+// ── Render Loans ──────────────────────────────────────────
+function renderLoans() {
+  const container = document.getElementById('active-loans');
+  container.querySelectorAll('.loan-card').forEach(el=>el.remove());
+  document.getElementById('loans-empty').classList.toggle('hidden', loans.length>0);
+  loans.forEach(loan => {
+    const div = document.createElement('div');
+    div.className = 'loan-card bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/10 hover:border-[#13ec5b]/50 transition-colors';
+    div.dataset.loanId = loan.loanId;
+    div.innerHTML = `
+      <div class="flex gap-3">
+        <div class="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0 bg-white/10 flex items-center justify-center">
+          ${loan.img?`<img class="w-full h-full object-cover" src="${loan.img}"/>`:`<span class="material-icons text-white/40 text-2xl">${loan.icon||'sports'}</span>`}
+        </div>
+        <div class="flex-grow min-w-0">
+          <div class="flex justify-between items-start gap-1 mb-1">
+            <h4 class="text-sm font-semibold truncate">${I18N[lang].gear_names[loan.gearId]||loan.name}</h4>
+            <span class="text-[10px] px-2 py-0.5 bg-[#13ec5b]/20 text-[#13ec5b] border border-[#13ec5b]/30 rounded-full font-bold shrink-0">${t('active_badge')}</span>
+          </div>
+          <p class="text-[10px] text-white/50 mb-2">#${loan.gearId}</p>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1 text-white/60 min-w-0" id="tw-${loan.loanId}">
+              <span class="material-icons text-sm shrink-0">hourglass_bottom</span>
+              <span class="text-[11px] font-bold truncate" id="timer-${loan.loanId}">...</span>
+            </div>
+            <button onclick="openReturnModal(${loan.loanId})"
+              class="px-3 py-1.5 bg-white text-[#0f172a] text-[10px] font-bold rounded-lg hover:bg-[#13ec5b] transition-colors shrink-0">${t('return_btn')}</button>
+          </div>
+        </div>
+      </div>`;
+    container.appendChild(div);
+  });
+  updateStats();
+}
+
+// ── Borrow ────────────────────────────────────────────────
+let borrowGearId = null, selDuration = 2;
+
+function openBorrowModal(gearId) {
+  const g = GEAR.find(x=>x.id===gearId); if(!g) return;
+  borrowGearId = gearId; selDuration = Math.min(2,g.maxH);
+  document.getElementById('borrow-title').textContent = g.name;
+  document.getElementById('borrow-id').textContent = '#'+g.id;
+  const wrap = document.getElementById('duration-options');
+  wrap.innerHTML='';
+  for(let h=1;h<=g.maxH;h++){
+    const b=document.createElement('button');
+    b.className='duration-btn flex-1 py-2 rounded-lg border text-sm font-semibold transition-colors '+(h===selDuration?'bg-[#13ec5b] text-[#0f172a] border-[#13ec5b]':'border-[#13ec5b]/20 hover:border-[#13ec5b]');
+    b.textContent=`${h} ${t('hr')}`;
+    b.onclick=()=>pickDur(b,h);
+    wrap.appendChild(b);
+  }
+  setReturnTime();
+  document.getElementById('borrow-modal').classList.remove('hidden');
+}
+function pickDur(btn,h){
+  selDuration=h;
+  document.querySelectorAll('.duration-btn').forEach(b=>{ b.classList.remove('bg-[#13ec5b]','text-[#0f172a]','border-[#13ec5b]'); b.classList.add('border-[#13ec5b]/20'); });
+  btn.classList.add('bg-[#13ec5b]','text-[#0f172a]','border-[#13ec5b]'); btn.classList.remove('border-[#13ec5b]/20');
+  setReturnTime();
+}
+function setReturnTime(){
+  const d=new Date(Date.now()+selDuration*3600000);
+  document.getElementById('return-by-time').textContent=d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+}
+function confirmBorrow(){
+  const g=GEAR.find(x=>x.id===borrowGearId); if(!g) return;
+  loanCounter++;
+  loans.push({loanId:loanCounter,gearId:g.id,name:g.name,img:g.img||'',icon:g.icon||'',dueTs:Date.now()+selDuration*3600000});
+  closeModal('borrow-modal'); renderCards(); renderLoans();
+  showToast('success','check_circle', t('toast_borrow') + (I18N[lang].gear_names[g.id]||g.name));
+}
+
+// ── Return ────────────────────────────────────────────────
+let returnLoanId=null, selCondition='good';
+
+function openReturnModal(loanId){
+  returnLoanId=loanId;
+  const loan=loans.find(l=>l.loanId===loanId); if(!loan) return;
+  selCondition='good';
+  document.getElementById('return-item-name').textContent=loan.name;
+  document.querySelectorAll('.condition-btn').forEach((b,i)=>{ b.classList.remove('ring-2','ring-[#13ec5b]','ring-[#f97316]','ring-red-400'); if(i===0) b.classList.add('ring-2','ring-[#13ec5b]'); });
+  document.getElementById('return-modal').classList.remove('hidden');
+}
+function selectCondition(btn,cond){
+  selCondition=cond;
+  document.querySelectorAll('.condition-btn').forEach(b=>b.classList.remove('ring-2','ring-[#13ec5b]','ring-[#f97316]','ring-red-400'));
+  btn.classList.add('ring-2',cond==='good'?'ring-[#13ec5b]':cond==='fair'?'ring-[#f97316]':'ring-red-400');
+}
+function confirmReturn(){
+  const loan=loans.find(l=>l.loanId===returnLoanId); if(!loan) return;
+  const pts=selCondition==='good'?10:selCondition==='fair'?5:-20;
+  reputation=Math.max(0,reputation+pts);
+  if(currentUser) currentUser.reputation=reputation;
+  const card=document.querySelector(`[data-loan-id="${returnLoanId}"]`);
+  const doRemove=()=>{ loans=loans.filter(l=>l.loanId!==returnLoanId); renderCards(); renderLoans(); };
+  if(card){ card.classList.add('removing'); setTimeout(doRemove,400); } else doRemove();
+  closeModal('return-modal');
+  const lname = I18N[lang].gear_names[loan.gearId]||loan.name;
+  showToast(pts>=0?'success':'error',pts>=0?'check_circle':'report',`${t('toast_return')}${lname} (${pts>=0?'+':''}${pts}${t('toast_pts')})`);
+}
+
+// ── Timers ────────────────────────────────────────────────
+setInterval(()=>{
+  loans.forEach(loan=>{
+    const el=document.getElementById('timer-'+loan.loanId);
+    const tw=document.getElementById('tw-'+loan.loanId);
+    if(!el) return;
+    const diff=loan.dueTs-Date.now();
+    if(diff<0){
+      const abs=Math.abs(diff),m=Math.floor(abs/60000),s=Math.floor((abs%60000)/1000);
+      el.textContent=`${m}m ${s}s ${t('overdue')}`;
+      tw.classList.add('overdue');
+    } else {
+      const h=Math.floor(diff/3600000),m=Math.floor((diff%3600000)/60000),s=Math.floor((diff%60000)/1000);
+      el.textContent=h>0?`${h}${t('hr')} ${m}m ${t('remaining')}`:`${m}m ${s}s ${t('remaining')}`;
+      tw.classList.remove('overdue');
+    }
+  });
+},1000);
+
+// ── Filter ────────────────────────────────────────────────
+let activeCat='all';
+function filterCat(btn,cat){ activeCat=cat; document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); applyFilters(); }
+function applyFilters(){
+  const q=(document.getElementById('search-input').value||'').toLowerCase();
+  document.getElementById('clear-search').classList.toggle('hidden',!q);
+  let vis=0;
+  document.querySelectorAll('.gear-card').forEach(c=>{
+    const ok=(activeCat==='all'||c.dataset.cat===activeCat)&&(!q||(c.dataset.name||'').toLowerCase().includes(q)||(c.dataset.gearId||'').toLowerCase().includes(q));
+    c.classList.toggle('hidden-card',!ok); if(ok) vis++;
+  });
+  document.getElementById('no-results').classList.toggle('hidden',vis>0);
+}
+function clearSearch(){ document.getElementById('search-input').value=''; applyFilters(); }
+
+// ── Lang toggle ───────────────────────────────────────────
+let lang = 'th';
+const I18N = {
+  th:{
+    search_ph:'ค้นหาชื่อหรือรหัสอุปกรณ์...',
+    stat_borrowed:'กำลังยืม', stat_returns:'รอคืน', stat_rep:'คะแนนความน่าเชื่อถือ',
+    quickaction:'ทางลัด', rules_label:'ดูกฎระเบียบ',
+    catalog:'คลังอุปกรณ์', catalog_sub:'ค้นหาและยืมอุปกรณ์สำหรับการฝึกซ้อม',
+    all:'ทั้งหมด', ball:'กีฬาลูกบอล', gym:'อุปกรณ์ยิม', racket:'ไม้ตี',
+    active_loans:'การยืมที่ใช้งาน', track_gear:'ติดตามอุปกรณ์และกำหนดคืน',
+    no_loans:'ยังไม่ได้ยืมอุปกรณ์', borrow_now:'กดปุ่ม ยืม เพื่อเริ่มยืม',
+    protip:'เคล็ดลับ', tip_text:'เช็ดทำความสะอาดอุปกรณ์ก่อนคืนทุกครั้ง จะได้รับ +10 คะแนน!',
+    facility:'สถานะสถานที่', gym_s:'ยิมหลัก: 65% ความจุ', pool_s:'สระว่ายน้ำ: บำรุงรักษาใน 4 ชม.', court_s:'คอร์ทแบดมินตัน: เปิดให้บริการ',
+    support:'ช่วยเหลือ', guidelines:'กฎระเบียบ', report:'แจ้งความเสียหาย',
+    available:'ว่าง', inuse:'กำลังใช้', borrow_btn:'ยืม', borrowed_btn:'กำลังยืม', reserve_btn:'จอง',
+    max:'สูงสุด', hr:'ชม.', remaining:'เหลือ', overdue:'เกินกำหนด',
+    return_btn:'คืน', active_badge:'กำลังยืม',
+    duration:'ระยะเวลายืม', returnby:'คืนภายในเวลา:', stake:'คะแนนที่เสี่ยง:',
+    cancel:'ยกเลิก', confirm_borrow:'ยืนยันการยืม',
+    return_title:'คืนอุปกรณ์', return_sub:'ยืนยันการคืนและสภาพอุปกรณ์',
+    condition:'สภาพอุปกรณ์', good:'ดี', fair:'พอใช้', damaged:'เสียหาย',
+    returning:'กำลังคืน:', clean_pts:'+10 pts สำหรับการคืนที่สะอาด ✨',
+    confirm_return:'ยืนยันการคืน',
+    rules_msg:'สูงสุด 4 ชม./ชิ้น · เช็ดก่อนคืน · แจ้งถ้าเสียหาย',
+    dark_on:'เปิดโหมดมืดแล้ว', dark_off:'เปิดโหมดสว่างแล้ว',
+    toast_borrow:'ยืม: ', toast_return:'คืนแล้ว: ', toast_pts:' pts', toast_damage:'แจ้งความเสียหาย',
+    no_results:'ไม่พบอุปกรณ์ที่ค้นหา',
+    gear_names:{ 'B-104':'บาสเกตบอล Wilson Evolution','R-082':'ไม้เทนนิส Yonex EZONE','W-211':'ดัมเบลล์ปรับน้ำหนักได้','S-009':'ลูกฟุตบอล FIFA Pro','V-033':'วอลเลย์บอล Mikasa','P-041':'ปิงปอง (ไม้+ลูก)','B-055':'ไม้แบดมินตัน Yonex' },
+    gear_descs:{ 'B-104':'บาสเกตบอลหนังสังเคราะห์มาตรฐาน จับถนัดมือ','R-082':'โครงกราไฟต์สมรรถนะสูง เพิ่มพลังและความสะดวกสบาย','W-211':'แผ่นน้ำหนักปรับได้พร้อมระบบล็อค ใช้เป็นคู่เท่านั้น','S-009':'พื้นผิวเชื่อมด้วยความร้อน แนวเส้นเดินบอลแม่นยำขึ้น','V-033':'วอลเลย์บอลรับรอง FIVB ใช้ได้ทั้งในร่มและกลางแจ้ง','P-041':'ไม้ปิงปองมาตรฐาน ITTF พร้อมลูก 3 ลูก เหมาะสำหรับทุกระดับ','B-055':'ไม้แบดน้ำหนักเบา คาร์บอนไฟเบอร์ พร้อมลูกขนไก่ 1 กระป๋อง' }
+  },
+  en:{
+    search_ph:'Search equipment name or ID...',
+    stat_borrowed:'Items Borrowed', stat_returns:'Upcoming Returns', stat_rep:'Reputation Score',
+    quickaction:'Quick Action', rules_label:'View Facility Rules',
+    catalog:'Equipment Catalog', catalog_sub:'Find and borrow gear for your next session',
+    all:'All Gear', ball:'Ball Sports', gym:'Gym Gear', racket:'Racket',
+    active_loans:'Active Loans', track_gear:'Track your current gear and deadlines',
+    no_loans:'No active loans', borrow_now:'Press BORROW on any item to start',
+    protip:'Pro Tip', tip_text:'Wipe down equipment before returning. Earn +10 reputation points!',
+    facility:'Facility Status', gym_s:'Main Gym: 65% Capacity', pool_s:'Pool: Maintenance in 4h', court_s:'Racket Courts: Open',
+    support:'Support', guidelines:'Guidelines', report:'Report Damage',
+    available:'Available', inuse:'In Use', borrow_btn:'BORROW', borrowed_btn:'BORROWED', reserve_btn:'RESERVE',
+    max:'Max:', hr:'hr', remaining:'remaining', overdue:'Overdue',
+    return_btn:'RETURN', active_badge:'Active',
+    duration:'Borrow Duration', returnby:'Return by:', stake:'Reputation at stake:',
+    cancel:'Cancel', confirm_borrow:'Confirm Borrow',
+    return_title:'Return Item', return_sub:'Confirm return & condition',
+    condition:'Item Condition', good:'Good', fair:'Fair', damaged:'Damaged',
+    returning:'Returning:', clean_pts:'+10 pts for a clean return ✨',
+    confirm_return:'Confirm Return',
+    rules_msg:'Max 4hrs/item · Clean before return · Report damage',
+    dark_on:'Dark mode on', dark_off:'Light mode on',
+    toast_borrow:'Borrowed: ', toast_return:'Returned: ', toast_pts:' pts', toast_damage:'Damage reported',
+    no_results:'No equipment found',
+    gear_names:{ 'B-104':'Wilson Evolution Basketball','R-082':'Yonex EZONE Racket','W-211':'Adjustable Dumbbell Set','S-009':'FIFA Pro Match Ball','V-033':'Mikasa Volleyball','P-041':'Table Tennis Set','B-055':'Yonex Badminton Racket' },
+    gear_descs:{ 'B-104':'Official size composite leather basketball with superior grip.','R-082':'High-performance graphite frame for power and comfort.','W-211':'Versatile weight plates with easy-lock mechanism. Pairs only.','S-009':'Thermally bonded seamless surface for predictable trajectory.','V-033':'FIVB approved soft-touch volleyball, indoor/outdoor use.','P-041':'ITTF standard paddles with 3 balls, suitable for all levels.','B-055':'Lightweight carbon fiber racket with one tube of shuttlecocks.' }
+  }
+};
+const t = k => I18N[lang][k] || k;
+
+function toggleLang() {
+  lang = lang==='th' ? 'en' : 'th';
+  document.getElementById('lang-btn').textContent = lang==='th' ? 'TH' : 'EN';
+  applyI18n();
+  renderCards();
+  renderLoans();
+}
+
+function applyI18n() {
+  // search
+  document.getElementById('search-input').placeholder = t('search_ph');
+  // stats
+  setText('lbl-stat-borrowed', t('stat_borrowed'));
+  setText('lbl-stat-returns',  t('stat_returns'));
+  setText('lbl-stat-rep',      t('stat_rep'));
+  setText('lbl-quickaction',   t('quickaction'));
+  setText('lbl-rules-label',   t('rules_label'));
+  // catalog
+  setText('lbl-catalog',     t('catalog'));
+  setText('lbl-catalog-sub', t('catalog_sub'));
+  setText('btn-all',    t('all'));
+  setText('btn-ball',   t('ball'));
+  setText('btn-gym',    t('gym'));
+  setText('btn-racket', t('racket'));
+  setText('lbl-no-results', t('no_results'));
+  // loans
+  setText('lbl-active-loans', t('active_loans'));
+  setText('lbl-track-gear',   t('track_gear'));
+  setText('lbl-no-loans',     t('no_loans'));
+  setText('lbl-borrow-now',   t('borrow_now'));
+  setText('lbl-protip',       t('protip'));
+  setText('lbl-tip-text',     t('tip_text'));
+  // facility
+  setText('lbl-facility', t('facility'));
+  setText('lbl-gym-s',    t('gym_s'));
+  setText('lbl-pool-s',   t('pool_s'));
+  setText('lbl-court-s',  t('court_s'));
+  // footer
+  setText('lbl-support',    t('support'));
+  setText('lbl-guidelines', t('guidelines'));
+  setText('lbl-report',     t('report'));
+  // modals
+  setText('lbl-borrow-duration',    t('duration'));
+  setText('lbl-returnby',           t('returnby'));
+  setText('lbl-stake',              t('stake'));
+  setText('btn-cancel-borrow',      t('cancel'));
+  setText('btn-confirm-borrow',     t('confirm_borrow'));
+  setText('lbl-return-title',       t('return_title'));
+  setText('lbl-return-sub',         t('return_sub'));
+  setText('lbl-condition',          t('condition'));
+  setText('lbl-good',               t('good'));
+  setText('lbl-fair',               t('fair'));
+  setText('lbl-damaged',            t('damaged'));
+  setText('lbl-returning',          t('returning'));
+  setText('lbl-clean-pts',          t('clean_pts'));
+  setText('btn-cancel-return',      t('cancel'));
+  setText('btn-confirm-return',     t('confirm_return'));
+}
+function setText(id, val) { const el=document.getElementById(id); if(el) el.textContent=val; }
+function toggleDark(){
+  document.documentElement.classList.toggle('dark');
+  document.getElementById('dark-icon').textContent = document.documentElement.classList.contains('dark')?'light_mode':'dark_mode';
+}
+
+// ── Modal helpers ─────────────────────────────────────────
+function closeModal(id){ document.getElementById(id).classList.add('hidden'); }
+document.querySelectorAll('.modal-backdrop').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.add('hidden'); }));
+
+// ── Toast ─────────────────────────────────────────────────
+function showToast(type,icon,msg){
+  const c=document.getElementById('toast-container');
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;
+  el.innerHTML=`<span class="material-icons text-base">${icon}</span><span>${msg}</span>`;
+  c.appendChild(el); setTimeout(()=>el.remove(),3300);
+}
+
+// ── Init ──────────────────────────────────────────────────
+if(window.matchMedia('(prefers-color-scheme: dark)').matches){
+  document.documentElement.classList.add('dark');
+  document.getElementById('dark-icon').textContent='light_mode';
+}
+// Restore remembered email
+const saved = localStorage.getItem('gh_remembered_email');
+if(saved){ document.getElementById('login-email').value=saved; document.getElementById('remember-me').checked=true; }
+</script>
+</body>
+</html>
